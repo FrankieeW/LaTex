@@ -1,0 +1,49 @@
+# Build artifacts
+out/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.pdf
+*.xdv
+
+# LaTeX auxiliary files
+_minted/
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor files
+*.swp
+*~
+\#*\#
+
+# Temporary files
+*.tmp
+*.temp
+
+# Keep figures
+!figures/
+!*.png
+!*.jpg
+!*.jpeg
+!*.pdf

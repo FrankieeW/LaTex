@@ -1,0 +1,574 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Group Action Formalization Presentation
+% Imperial College London
+% LaTeX Template
+% Version 1.0 (January 31, 2026)
+%
+% Copyright (c) 2026 Frankie Feng-Cheng WANG. All rights reserved.
+% Repository: https://github.com/FrankieeW/GroupAction
+%
+% This template must be compiled with XeLaTeX rather than PDFLaTeX
+% due to the custom fonts used. The line above should ensure this happens
+% automatically, but if it doesn't, your LaTeX editor should have a simple toggle
+% to switch to using XeLaTeX.
+%
+%!TEX program = xelatex
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	CLASS, PACKAGES AND OTHER DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[
+	aspectratio=169, % Use an aspect ratio of 16:9 (160 mm by 90 mm)
+	t, % Top align all slide content by default
+	onlytextwidth, % Typeset content in columns at text width
+	10pt, % Default font size
+]{beamer}
+
+\usetheme{Imperial} % Use the Imperial theme
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES
+%----------------------------------------------------------------------------------------
+
+\usepackage{minted}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{tabto}
+\usepackage{changepage}
+\usepackage{pifont}
+
+% Font setup - define Imperial Sans font commands as fallbacks to default sans serif
+\newcommand{\ImperialSansSemiBold}{\sffamily\bfseries}
+\newcommand{\ImperialSansMedium}{\sffamily}
+
+% Minted settings for Lean code
+\setminted{fontsize=\small,breaklines,breakanywhere,tabsize=2}
+\usemintedstyle{tango}
+
+%----------------------------------------------------------------------------------------
+%	PRESENTATION INFORMATION
+%----------------------------------------------------------------------------------------
+
+\title{Formalizing Group Actions in Lean 4} % Presentation title
+
+\subtitle{A Constructive Approach to Permutation Representations} % Presentation subtitle
+
+\author{Frankie Feng-Cheng WANG} % Author name
+
+\institute{Department of Mathematics\\Imperial College London\\[3pt]\texttt{maths@frankie.wang}\\[3pt]\url{https://github.com/FrankieeW/GroupAction}} % Author Institution
+
+\date{\today} % Presentation date
+
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+%----------------------------------------------------------------------------------------
+%	TITLE SLIDE
+%----------------------------------------------------------------------------------------
+
+\begingroup
+\setbeamercolor{background canvas}{bg=ICLBlue} % Slide background color
+\setbeamercolor{title page title}{fg=white} % Title text color
+\setbeamercolor{title page subtitle}{fg=white} % Subtitle text color
+\setbeamercolor{author}{fg=white} % Author(s) text color
+\setbeamercolor{inst}{fg=white} % Author(s) Institution text color
+\setbeamercolor{date}{fg=white} % Date text color
+\setbeamertemplate{title page}[logo]{figures/Imperial\_College\_London\_new\_logo.png} % Imperial logo
+\frame[plain, s]{\titlepage} % Output the title page
+\endgroup
+
+%----------------------------------------------------------------------------------------
+%	AGENDA SLIDE
+%----------------------------------------------------------------------------------------
+
+\begingroup
+\setbeamercolor{normal text}{fg=ICLBlue}\usebeamercolor[fg]{normal text}
+
+\begin{frame}
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\HUGE\textbf{Agenda}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{01} Introduction\\
+			\textbf{02} Mathematical Background\\
+			\textbf{03} Lean 4 Formalization\\
+			\textbf{04} Main Results\\
+			\textbf{05} Examples\\
+			\textbf{06} Conclusion
+
+			\medskip
+			\textbf{A constructive approach to group actions, permutation representations, and the stabilizer subgroup in Lean 4.}
+		\end{column}
+	\end{columns}
+\end{frame}
+\endgroup
+
+%----------------------------------------------------------------------------------------
+%	INTRODUCTION
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Introduction}
+	\framesubtitle{Why Formalize Group Actions?}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Motivation}
+			\begin{itemize}
+				\item Group actions are fundamental in abstract algebra
+				\item Connect group theory with symmetry and geometry
+				\item Foundation for representation theory
+				\item Natural setting for many theorems (e.g., orbit-stabilizer)
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Project Goals}
+			\begin{itemize}
+				\item Define \texttt{GroupAction} class in Lean 4
+				\item Construct permutation representation $\phi: G \to \text{Sym}(X)$
+				\item Formalize stabilizer subgroups
+				\item Prove key properties (faithfulness, transitivity)
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+%	MATHEMATICAL BACKGROUND
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Mathematical Background}
+	\framesubtitle{Definition of Group Action}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Classical Definition}
+
+			A \emph{group action} of $G$ on $X$ is a map
+			\[
+				\cdot : G \times X \to X
+			\]
+			satisfying:
+			\begin{enumerate}
+				\item \textbf{Identity:} $e \cdot x = x$ for all $x \in X$
+				\item \textbf{Compatibility:} $(g_1 g_2) \cdot x = g_1 \cdot (g_2 \cdot x)$
+			\end{enumerate}
+
+			where $e$ is the identity element of $G$.
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Key Concepts}
+			\begin{itemize}
+				\item $G$ acts on $X$ by permutations
+				\item Each $g \in G$ induces a bijection $\phi(g): X \to X$
+				\item Composition in $G$ corresponds to function composition
+				\item Natural homomorphism $G \to \text{Sym}(X)$
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Mathematical Background}
+	\framesubtitle{Permutation Representation}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Construction}
+
+			Given an action $G \times X \to X$, define:
+			\[
+				\phi: G \to \text{Sym}(X)
+			\]
+			\[
+				\phi(g)(x) = g \cdot x
+			\]
+
+			\textbf{Key Properties:}
+			\begin{itemize}
+				\item $\phi$ is a group homomorphism
+				\item $\phi(e) = \text{id}_X$
+				\item $\phi(g_1 g_2) = \phi(g_1) \circ \phi(g_2)$
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Theorem (Permutation Representation)}
+
+			Every group action induces a homomorphism into the symmetric group.
+
+			\medskip
+			\textbf{Stabilizer Subgroup}
+
+			For $x \in X$, the stabilizer is:
+			\[
+				\text{Stab}_G(x) = \{g \in G \mid g \cdot x = x\}
+			\]
+
+			This forms a subgroup of $G$.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+%	LEAN FORMALIZATION
+%----------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]
+	\frametitle{Lean 4 Formalization}
+	\framesubtitle{The GroupAction Class}
+
+	\begin{columns}[T]
+		\begin{column}{0.58\linewidth}
+			\begin{minted}[fontsize=\footnotesize]{lean4}
+class GroupAction (G : Type*) 
+    (X : Type*) [Group G] where
+  act : G → X → X
+  act_identity : 
+    ∀ x : X, act 1 x = x
+  act_mul : 
+    ∀ (g h : G) (x : X), 
+    act (g * h) x = act g (act h x)
+			\end{minted}
+		\end{column}
+		\begin{column}{0.38\linewidth}
+			\textbf{Key Features:}
+			\begin{itemize}
+				\item Type class for overloading
+				\item Explicit identity axiom
+				\item Compatibility axiom
+				\item Works for any group $G$
+				\item Generic over action space $X$
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\medskip
+	\textbf{Note:} We use monoid multiplication in $G$ but require a \texttt{Group} instance for the structure.
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]
+	\frametitle{Lean 4 Formalization}
+	\framesubtitle{Permutation Representation Construction}
+
+	\begin{minted}[fontsize=\footnotesize]{lean4}
+def phi (g : G) : Equiv.Perm X := {
+  toFun := fun x => GroupAction.act g x
+  invFun := fun x => GroupAction.act g⁻¹ x
+  left_inv := by
+    intro x
+    simp [GroupAction.act_mul, GroupAction.act_identity]
+  right_inv := by
+    intro x
+    simp [GroupAction.act_mul, GroupAction.act_identity]
+}
+	\end{minted}
+
+	\medskip
+	\textbf{Construction Details:}
+	\begin{itemize}
+		\item Uses \texttt{Equiv.Perm X} for permutations
+		\item Proves bijectivity using group inverses
+		\item \texttt{left\_inv} and \texttt{right\_inv} follow from action axioms
+	\end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]
+	\frametitle{Lean 4 Formalization}
+	\framesubtitle{Key Lemmas}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Homomorphism Property}
+			\begin{minted}[fontsize=\scriptsize]{lean4}
+lemma phi_mul (g h : G) :
+    phi (g * h) = phi g * phi h := by
+  ext x
+  simp [phi, GroupAction.act_mul]
+			\end{minted}
+
+			\medskip
+			\textbf{Identity Preservation}
+			\begin{minted}[fontsize=\scriptsize]{lean4}
+lemma phi_one : 
+    phi (1 : G) = 1 := by
+  ext x
+  simp [phi, GroupAction.act_identity]
+			\end{minted}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Inverse Property}
+			\begin{minted}[fontsize=\scriptsize]{lean4}
+lemma phi_inv (g : G) :
+    phi g⁻¹ = (phi g)⁻¹ := by
+  ext x
+  simp [phi]
+  rw [Equiv.Perm.inv_def]
+  rfl
+			\end{minted}
+
+			\medskip
+			These lemmas prove that $\phi: G \to \text{Sym}(X)$ is a group homomorphism.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+%	MAIN RESULTS
+%----------------------------------------------------------------------------------------
+
+\begin{frame}[fragile]
+	\frametitle{Main Results}
+	\framesubtitle{Stabilizer Subgroup}
+
+	\begin{columns}[T]
+		\begin{column}{0.55\linewidth}
+			\textbf{Definition}
+			\begin{minted}[fontsize=\footnotesize]{lean4}
+def Stabilizer (x : X) : Set G :=
+  {g : G | GroupAction.act g x = x}
+			\end{minted}
+
+			\medskip
+			\textbf{Subgroup Structure}
+			\begin{minted}[fontsize=\footnotesize]{lean4}
+instance : Subgroup G where
+  carrier := Stabilizer x
+  one_mem' := act_identity x
+  mul_mem' := stabilizer_mul
+  inv_mem' := stabilizer_inv
+			\end{minted}
+		\end{column}
+		\begin{column}{0.42\linewidth}
+			\textbf{Properties Proven:}
+			\begin{enumerate}
+				\item $1 \in \text{Stab}(x)$
+				\item If $g, h \in \text{Stab}(x)$ then $gh \in \text{Stab}(x)$
+				\item If $g \in \text{Stab}(x)$ then $g^{-1} \in \text{Stab}(x)$
+			\end{enumerate}
+
+			\medskip
+			Therefore $\text{Stab}_G(x)$ is a subgroup of $G$.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Main Results}
+	\framesubtitle{Faithful and Transitive Actions}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Faithful Action}
+
+			An action is \emph{faithful} if:
+			\[
+				\phi(g) = \text{id}_X \implies g = e
+			\]
+
+			Equivalently: $\ker(\phi) = \{e\}$
+
+			\medskip
+			\textbf{Formalization:}
+			\begin{itemize}
+				\item Defined as predicate on actions
+				\item Captures injectivity of $\phi$
+				\item Important for representation theory
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Transitive Action}
+
+			An action is \emph{transitive} if:
+			\[
+				\forall x, y \in X, \exists g \in G : g \cdot x = y
+			\]
+
+			\medskip
+			\textbf{Formalization:}
+			\begin{itemize}
+				\item Single orbit: $X = G \cdot x$ for any $x$
+				\item All elements are related by the action
+				\item Foundation for orbit-stabilizer theorem
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+%	EXAMPLES
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Examples}
+	\framesubtitle{Symmetric Group on Finite Set}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Example: $S_3$ Acting on $\{1,2,3\}$}
+
+			\begin{itemize}
+				\item $S_3 = $ permutations of 3 elements
+				\item Natural action: $\sigma \cdot i = \sigma(i)$
+				\item Identity: $(12) \cdot 1 = 2$
+				\item Composition: $(12)(23) \cdot 1 = (132) \cdot 1 = 3$
+			\end{itemize}
+
+			\medskip
+			\textbf{Properties:}
+			\begin{itemize}
+				\item Transitive: any element maps to any other
+				\item Faithful: distinct permutations act differently
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Stabilizers:}
+
+			\begin{align*}
+				\text{Stab}(1) & = \{e, (23)\} \cong \mathbb{Z}_2 \\
+				\text{Stab}(2) & = \{e, (13)\} \cong \mathbb{Z}_2 \\
+				\text{Stab}(3) & = \{e, (12)\} \cong \mathbb{Z}_2
+			\end{align*}
+
+			\medskip
+			\textbf{Orbit-Stabilizer:}
+			\[
+				|G| = |\text{Orb}(x)| \cdot |\text{Stab}(x)|
+			\]
+			\[
+				6 = 3 \cdot 2
+			\]
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Examples}
+	\framesubtitle{Group Acting on Itself}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{Left Multiplication Action}
+
+			For any group $G$, define:
+			\[
+				g \cdot h = gh \quad (g, h \in G)
+			\]
+
+			\medskip
+			\textbf{Verification:}
+			\begin{itemize}
+				\item Identity: $e \cdot h = eh = h$ ✓
+				\item Compatibility: $(g_1g_2) \cdot h = (g_1g_2)h = g_1(g_2h)$ ✓
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Properties:}
+			\begin{itemize}
+				\item Always transitive
+				\item Always faithful
+				\item Stabilizer of $e$: $\text{Stab}(e) = \{e\}$
+				\item Permutation representation: $\phi: G \to \text{Sym}(G)$
+			\end{itemize}
+
+			\medskip
+			\textbf{Cayley's Theorem:}
+
+			Every group embeds into a symmetric group via this action.
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+%	CONCLUSION
+%----------------------------------------------------------------------------------------
+
+\begin{frame}
+	\frametitle{Conclusion}
+	\framesubtitle{Summary and Future Work}
+
+	\begin{columns}[T]
+		\begin{column}{0.48\linewidth}
+			\textbf{What We Accomplished:}
+			\begin{itemize}
+				\item Defined \texttt{GroupAction} type class
+				\item Constructed permutation representation $\phi$
+				\item Proved homomorphism properties
+				\item Formalized stabilizer subgroups
+				\item Defined faithful and transitive actions
+				\item Verified with concrete examples
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.48\linewidth}
+			\textbf{Future Directions:}
+			\begin{itemize}
+				\item Orbit-stabilizer theorem
+				\item Action on cosets
+				\item Sylow theorems via group actions
+				\item Burnside's lemma
+				\item Character theory connections
+				\item Integration with mathlib4
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\medskip
+	\begin{center}
+		\textbf{Repository:} \url{https://github.com/FrankieeW/GroupAction}
+	\end{center}
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+
+\begingroup
+\setbeamercolor{background canvas}{bg=ICLBlue}
+\setbeamercolor{normal text}{fg=white}\usebeamercolor[fg]{normal text}
+
+\begin{frame}
+	\vfill
+	{\Huge\ImperialSansSemiBold Thank you for your attention!}
+
+	\bigskip
+	\textbf{Questions?}
+
+	\medskip
+	Frankie Feng-Cheng WANG\\
+	\texttt{maths@frankie.wang}\\
+	\url{https://github.com/FrankieeW/GroupAction}
+	\vfill
+\end{frame}
+\endgroup
+
+%----------------------------------------------------------------------------------------
+%	CLOSING SLIDE
+%----------------------------------------------------------------------------------------
+
+\begingroup
+\setbeamercolor{background canvas}{bg=ICLBlue}
+\setbeamercolor{normal text}{fg=white}\usebeamercolor[fg]{normal text}
+\setbeamertemplate{closing slide logo}[logo]{figures/Imperial\_College\_London\_new\_logo.png}
+\setbeamertemplate{closing slide text}[text]{Thank you}
+
+\usebeamertemplate{closing slide}
+\endgroup
+
+%----------------------------------------------------------------------------------------
+
+\end{document}
